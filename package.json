@@ -1,0 +1,43 @@
+{
+  "name": "night-crew",
+  "version": "0.1.0",
+  "description": "Tech Debt Night Crew - Omega agent team for automated tech debt fixing",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint src --ext .ts",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts"
+  },
+  "keywords": [
+    "omega",
+    "agents",
+    "tech-debt",
+    "sonarqube",
+    "automation"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@future-agi/omega-core": "1.5.0",
+    "@future-agi/omega-sdk": "1.5.0",
+    "@future-agi/omega-memory": "1.5.0",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "22.5.0",
+    "@typescript-eslint/eslint-plugin": "8.3.0",
+    "@typescript-eslint/parser": "8.3.0",
+    "eslint": "9.9.1",
+    "typescript": "5.5.4",
+    "vitest": "2.0.5",
+    "@vitest/coverage-v8": "2.0.5",
+    "tsx": "4.19.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

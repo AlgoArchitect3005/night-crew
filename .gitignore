@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment - NEVER commit secrets
+.env
+
+# Runtime state (per-issue status, checkpoints)
+state.json
+
+# Omega lock file (PID-based, stale detection)
+.omega/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs (runs/ is COMMITTED - see README)
+# runs/
