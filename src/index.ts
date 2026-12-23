@@ -12,10 +12,9 @@ import { logger } from './logging/logger.js';
 import { memoryStore } from './memory/store.js';
 import { stateManager, acquireLock, releaseLock } from './state/manager.js';
 import { ScoutAgent } from './agents/scout.js';
-import { FixerAgent } from './agents/fixer.js';
-import { GatekeeperAgent } from './agents/gatekeeper.js';
 import { ReporterAgent } from './agents/reporter.js';
-import type { Config } from '../types/index.js';
+import { runIssueWorkflow, resumeWorkflow, readSavedCheckpoint } from './omega/workflow.js';
+import type { Config } from './types/index.js';
 
 async function main(): Promise<void> {
   logger.newRun();
@@ -33,8 +32,6 @@ async function main(): Promise<void> {
 
   // 2. Initialize agents with config
   const scout = new ScoutAgent(config);
-  const fixer = new FixerAgent(config);
-  const gatekeeper = new GatekeeperAgent(config);
   const reporter = new ReporterAgent();
 
   // 3. Acquire lock (crash-safe PID-based)
@@ -74,23 +71,39 @@ async function main(): Promise<void> {
           logger.info('main', `Cycle ${cycleCount}: ${queued.length} issues queued`);
         }
 
-        // --- Process queued issues ---
-        const queuedIssues = await stateManager.getIssuesByStatus('queued');
-        
-        for (const issue of queuedIssues) {
-          // Fixer phase: fix the issue
+        // --- Resume in-flight issues left mid-pipeline by a crash ---
+        const inFlightIssues = await stateManager.getIssuesByStatus('checking');
+        for (const issue of inFlightIssues) {
+          const checkpointName = `issue-${issue.key}`;
           try {
-            const fixedIssue = await fixer.fixIssue(issue);
-            logger.info('main', `Issue ${fixedIssue.key} fixed`);
+            if (readSavedCheckpoint(checkpointName)) {
+              logger.info('main', `Resuming crashed workflow for ${issue.key}`);
+              const resumed = await resumeWorkflow('issue', checkpointName, config);
+              if (resumed && resumed.status !== 'succeeded') {
+                logger.warn('main', `Resume of ${issue.key} ended with status ${resumed.status}`);
+              }
+            }
+          } catch (resumeError) {
+            logger.error('main', `Failed to resume issue ${issue.key}: ${resumeError}`);
+          }
+        }
 
-            // Gatekeeper phase: check quality gate and open/merge PR
-            const gatedIssue = await gatekeeper.processCheckingIssue(fixedIssue);
-            logger.info('main', `Issue ${gatedIssue.key} gated: status=${gatedIssue.status}`);
+        // --- Process queued issues through the crash-safe Omega workflow ---
+        const queuedIssues = await stateManager.getIssuesByStatus('queued');
+
+        for (const issue of queuedIssues) {
+          try {
+            const result = await runIssueWorkflow(issue, config);
+            if (result.status !== 'succeeded') {
+              throw new Error(`Workflow ended with status ${result.status}`);
+            }
+            const updated = await stateManager.getIssue(issue.key);
+            logger.info('main', `Issue ${issue.key} pipeline complete: status=${updated?.status ?? 'unknown'}`);
 
             // Small pause between issues
             await new Promise(r => setTimeout(r, 1000));
           } catch (fixError) {
-            logger.error('main', `Failed to fix issue ${issue.key}: ${fixError}`);
+            logger.error('main', `Failed to process issue ${issue.key}: ${fixError}`);
             // Mark issue as failed
             await stateManager.upsertIssue({
               ...issue,
