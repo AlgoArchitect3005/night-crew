@@ -19,6 +19,8 @@ export default defineConfig({
         '.omega/**',
         'src/**/*.test.ts',
         'src/index.ts',
+        'src/omega/resume-test.ts',
+        'src/types/index.ts',
         'vitest.config.ts',
       ],
       thresholds: {

@@ -25,3 +25,8 @@ Thumbs.db
 
 # Logs (runs/ is COMMITTED - see README)
 # runs/
+# Memory snapshots (encrypted per-issue state)
+.memory/
+
+# Coverage output
+coverage/
