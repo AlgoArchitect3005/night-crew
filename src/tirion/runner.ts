@@ -73,8 +73,8 @@ export async function runTirionPrompt(
       env: {
         ...process.env,
         // Minimal env - don't leak secrets
-        HOME: process.env.HOME ?? process.env.USERPROFILE ?? '',
-        PATH: process.env.PATH ?? '',
+        HOME: process.env['HOME'] ?? process.env['USERPROFILE'] ?? '',
+        PATH: process.env['PATH'] ?? '',
       },
       stdio: ['pipe', 'pipe', 'pipe'],
       timeout: timeoutMs,
